@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 )
 
@@ -185,10 +185,15 @@ func Request[T any](ctx context.Context, c *Client, operation string, opts *Requ
 	return out, err
 }
 
-// isJSONResponse reports whether the Content-Type is JSON or multipart/mixed (@defer).
+// isJSONResponse reports whether the Content-Type is JSON or multipart/mixed
+// (@defer). Media types are case-insensitive and may carry parameters (e.g.
+// "; charset=utf-8"), so parse rather than prefix-match.
 func isJSONResponse(contentType string) bool {
-	return strings.HasPrefix(contentType, contentTypeJSON) ||
-		strings.HasPrefix(contentType, contentTypeMultipart)
+	mt, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return false
+	}
+	return mt == contentTypeJSON || mt == contentTypeMultipart
 }
 
 // mergeHeaders sets each key from src onto dst, replacing any existing values.

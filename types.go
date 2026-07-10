@@ -14,7 +14,8 @@ type Options struct {
 	Headers http.Header
 	// HTTPClient overrides the transport. Defaults to a client with a 30s timeout.
 	HTTPClient *http.Client
-	// Retries is the default retry count, clamped to [0,3].
+	// Retries is the default retry count. Must be in [0,3]; New rejects
+	// out-of-range values.
 	Retries int
 	// Logger, if set, receives log events. A nil Logger is a no-op.
 	Logger Logger
@@ -28,7 +29,7 @@ type RequestOptions struct {
 	Variables map[string]any // GraphQL variables
 	Headers   http.Header    // merged over the client headers (request wins)
 	URL       string         // optional per-request endpoint override
-	Retries   *int           // optional per-request retry override (nil = use client default)
+	Retries   *int           // optional per-request retry override (nil = client default); must be in [0,3]
 }
 
 // Response is the normalized result of Request. Data holds the raw "data" object
@@ -60,7 +61,7 @@ type ResponseLog struct {
 // RetryLog is emitted before each retry.
 type RetryLog struct {
 	RequestURL   string
-	LastResponse *http.Response // nil if the last attempt was a network error
+	LastResponse *http.Response // nil if the last attempt was a network error; its Body is already drained/closed
 	Attempt      int            // zero-based attempt that just failed
 	MaxRetries   int
 }

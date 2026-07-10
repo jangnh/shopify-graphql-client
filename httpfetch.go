@@ -35,6 +35,11 @@ func (c *Client) doWithRetry(ctx context.Context, buildReq func() (*http.Request
 			// retriable status with retries remaining
 			lastResp = resp
 		} else {
+			// A cancelled/expired context is not a retriable failure — return it
+			// as-is rather than dressing it up as a retry exhaustion.
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
 			// network/transport error
 			if attempt >= maxRetries {
 				return nil, &MaxRetriesError{Retries: maxRetries, LastStatus: statusOf(lastResp), Err: doErr}

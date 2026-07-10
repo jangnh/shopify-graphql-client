@@ -1,12 +1,15 @@
 package graphqlclient
 
-import "time"
+import (
+	"net/http"
+	"time"
+)
 
 // Behavior values from @shopify/graphql-client (retry codes, wait, SDK headers).
 const (
 	minRetries    = 0
 	maxRetriesCap = 3
-	retryWaitTime = 1000 * time.Millisecond
+	retryWaitTime = time.Second
 
 	sdkVariantHeader  = "X-SDK-Variant"
 	sdkVersionHeader  = "X-SDK-Version"
@@ -18,8 +21,8 @@ const (
 	deprecationHeader = "X-Shopify-API-Deprecated-Reason"
 )
 
-// retriableStatusCodes are the HTTP statuses that trigger a retry (429, 503).
+// retriableStatusCodes are the HTTP statuses that trigger a retry.
 var retriableStatusCodes = map[int]bool{
-	429: true,
-	503: true,
+	http.StatusTooManyRequests:    true, // 429
+	http.StatusServiceUnavailable: true, // 503
 }
