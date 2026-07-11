@@ -9,7 +9,7 @@ query cost — put those in a thin layer on top (e.g. a per-shop factory that in
 `X-Shopify-Access-Token` header and the versioned URL).
 
 ```go
-import graphqlclient "github.com/giangnh/shopify-graphql-client"
+import graphqlclient "github.com/jangnh/shopify-graphql-client"
 ```
 
 ## Quickstart

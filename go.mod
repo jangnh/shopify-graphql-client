@@ -1,3 +1,3 @@
-module github.com/giangnh/shopify-graphql-client
+module github.com/jangnh/shopify-graphql-client
 
 go 1.24
