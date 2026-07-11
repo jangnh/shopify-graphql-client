@@ -97,6 +97,19 @@ func TestRequest_UnexpectedContentType(t *testing.T) {
 	}
 }
 
+func TestRequest_ContentTypeCaseInsensitive(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// HTTP media types are case-insensitive and may carry parameters.
+		w.Header().Set("Content-Type", "Application/JSON; charset=utf-8")
+		_, _ = w.Write([]byte(`{"data":{"ok":true}}`))
+	}))
+	defer srv.Close()
+
+	if _, err := newClient(t, srv.URL, 0).Request(context.Background(), `{x}`, nil); err != nil {
+		t.Fatalf("an uppercase/parameterized JSON Content-Type must be accepted, got %v", err)
+	}
+}
+
 func TestRequest_EmptyResponse(t *testing.T) {
 	srv := jsonServer(t, 200, `{}`, nil)
 	defer srv.Close()
@@ -271,6 +284,23 @@ func TestContextCancel_DuringRetryWait(t *testing.T) {
 	}
 	if time.Since(start) > time.Second {
 		t.Fatalf("cancel should abort the wait promptly")
+	}
+}
+
+func TestContextCancel_NotWrappedAsMaxRetries(t *testing.T) {
+	srv := jsonServer(t, 200, `{"data":{"ok":true}}`, nil)
+	defer srv.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // already cancelled → the transport fails with context.Canceled
+
+	_, err := newClient(t, srv.URL, 0).Fetch(ctx, `{x}`, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("want context.Canceled, got %v", err)
+	}
+	var mre *MaxRetriesError
+	if errors.As(err, &mre) {
+		t.Fatalf("a cancellation must not be reported as *MaxRetriesError: %v", err)
 	}
 }
 
